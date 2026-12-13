@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#151827">
+<title>Barcode Beasts — Prototype</title>
+<style>
+:root{color-scheme:dark;--bg:#111522;--panel:#1b2233;--panel2:#242d42;--ink:#f3f5fb;--muted:#aab4c9;--accent:#a88bff;--line:#35405a;--good:#67d6a1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#28304b 0,#111522 48%);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{padding:22px 18px 14px;max-width:1050px;margin:auto}h1{margin:0;font-size:clamp(28px,6vw,42px);letter-spacing:.04em}header p{margin:5px 0 0;color:var(--muted)}
+nav{display:flex;gap:8px;overflow:auto;padding:0 18px 14px;max-width:1050px;margin:auto}
+nav button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:10px 14px;border-radius:12px;font-weight:650;cursor:pointer}
+nav button.active,.btn.primary{background:var(--accent);color:#171326;border-color:transparent}
+main{max-width:1050px;margin:auto;padding:0 18px 36px}.view{display:none}.view.active{display:block}
+.panel{background:linear-gradient(145deg,#20283b,#181f30);border:1px solid var(--line);border-radius:18px;padding:17px;margin:0 0 14px;box-shadow:0 12px 28px #0002}
+h2{margin:0 0 12px;font-size:21px}h3{margin:0 0 5px;font-size:16px}
+.muted{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--line);padding:13px;border-radius:14px}.stat strong{display:block;font-size:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px}
+.mon{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:13px;min-width:0}
+.monhead{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.avatar{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:27px;background:linear-gradient(145deg,#394666,#242b40);flex:none}
+.tag{display:inline-block;padding:3px 8px;border-radius:20px;background:#343e58;color:#e4e8f6;font-size:11px;margin:2px 3px 2px 0}
+input,select{width:100%;background:#111827;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px;font:inherit;margin:6px 0 10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions .btn{flex:1}
+button:disabled{opacity:.45;cursor:not-allowed}
+#video{width:100%;max-height:310px;object-fit:cover;border-radius:12px;background:#080b12;display:none}
+.reward{border:1px solid var(--accent);background:#292442;border-radius:14px;padding:14px;margin-top:12px}
+.small{font-size:12px}.bar{height:7px;background:#39435b;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;background:var(--good)}
+.itemcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}.itemcard p{margin:6px 0}.slotrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.slotrow:last-child{border:0}.qty{font-weight:750;color:var(--good)}
+footer{color:var(--muted);text-align:center;font-size:12px;padding:20px}
+@media(min-width:700px){.scanlayout{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.scanlayout .panel{margin:0}}
+.historyrow{padding:12px 0;border-bottom:1px solid var(--line)}.historyrow:last-child{border:0}.pill{display:inline-block;padding:4px 9px;border-radius:20px;background:#343e58;margin:2px;font-size:12px}.storecard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}.storecard button{width:100%;margin-top:8px}.modalback{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.modal{max-width:480px;width:100%;background:#20283b;border:1px solid var(--accent);border-radius:18px;padding:20px;max-height:90vh;overflow:auto}.modalback.show{display:flex}.skillrow{padding:8px;border:1px solid var(--line);border-radius:10px;margin:5px 0}.smallbtn{padding:6px 9px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h1>BARCODE BEASTS</h1><button class="btn" id="profileButton" type="button">◇ Player</button></div>
+  <p>Scan · Collect · Battle — early playable prototype</p>
+</header>
+<nav>
+  <button class="active" data-tab="scanner">Scanner</button>
+  <button data-tab="bestiary">Bestiary</button>
+  <button data-tab="inventory">Inventory</button>
+  <button data-tab="store">Store</button>
+  <button data-tab="history">Scan History</button>
+  <button data-tab="battle">Battle</button>
+  <button data-tab="players" id="profileNav">Players</button>
+</nav>
+<main>
+<section id="scanner" class="view active">
+ <div class="stats">
+  <div class="stat"><span class="muted small">Monsters owned</span><strong id="countMon">0</strong></div>
+  <div class="stat"><span class="muted small">Species found</span><strong id="countSpecies">0</strong></div>
+  <div class="stat"><span class="muted small">Gold</span><strong id="gold">100</strong></div>
+ </div>
+ <div class="scanlayout">
+  <div class="panel">
+   <h2>Barcode scanner</h2>
+   <p class="muted">Use your camera where supported, or enter a barcode number to test a discovery. This prototype does not require buying anything.</p>
+   <video id="video" playsinline></video>
+   <div class="actions">
+    <button class="btn primary" id="startCam">Start camera</button>
+    <button class="btn" id="stopCam" disabled>Stop</button>
+   </div>
+   <label for="barcode"><b>Barcode number</b></label>
+   <input id="barcode" inputmode="numeric" placeholder="Example: 012345678905">
+   <label for="investment"><b>Scan investment</b></label>
+   <select id="investment"><option value="0">No investment · Equal odds</option><option value="25">25 Gold · Small boost</option><option value="75">75 Gold · Medium boost</option><option value="150">150 Gold · Large boost</option></select>
+   <label for="focusReward"><b>Favor reward type</b></label>
+   <select id="focusReward"><option>Beast</option><option>Accessory</option><option>Skill Card</option></select>
+   <button class="btn primary" id="scanBtn" style="width:100%">Discover reward</button>
+   <p class="muted small" id="scanStatus" aria-live="polite">Camera permission is requested only when you press Start camera.</p>
+  </div>
+  <div class="panel">
+   <h2>Latest discovery</h2>
+   <div id="latest" class="muted">Your discoveries will appear here.</div>
+   <div class="panel" style="margin:14px 0 0;background:#171d2c">
+    <h3>Prototype rules</h3>
+    <p class="muted small">Every barcode can produce a reward. Every scan guarantees one battle item. A scan may also discover a Beast or accessory. Repeat scans still grant a battle item and a small Gold bonus.</p>
+   </div>
+  </div>
+ </div>
+</section>
+<section id="bestiary" class="view">
+ <div class="panel"><h2>Your bestiary</h2><p class="muted">Every copy is an individual. Duplicates share their species rarity but can have different stats. Select a Beast below to manage its two accessory slots, Skill Card, and merging.</p><div id="monsters" class="grid"></div></div>
+ <div class="panel"><h2>Beast merging</h2><p class="muted">Use a weaker same-species Beast to improve your primary Beast. The primary keeps its identity. Merge cost: (both levels added) × 10 Gold.</p><label for="mergePrimary">Primary Beast (keeps its identity)</label><select id="mergePrimary"></select><label for="mergeDonor">Donor Beast (consumed)</label><select id="mergeDonor"></select><label for="mergeAttack">Choose one attack to guarantee</label><select id="mergeAttack"></select><div id="mergePreview" class="reward">Choose two same-species Beasts to preview the merge.</div><button class="btn primary" id="mergeBtn">Merge Beasts</button></div>
+</section>
+<section id="inventory" class="view">
+ <div class="panel">
+  <h2>Inventory</h2>
+  <p class="muted">Accessories provide passive bonuses. Battle items are single-use supplies reserved mainly for combat.</p>
+  <div class="stats">
+   <div class="stat"><span class="muted small">Unique items</span><strong id="itemKinds">0</strong></div>
+   <div class="stat"><span class="muted small">Total quantity</span><strong id="itemTotal">0</strong></div>
+   <div class="stat"><span class="muted small">Equipped accessories</span><strong id="gearEquipped">0</strong></div>
+  </div>
+  <label for="itemFilter"><b>Show inventory</b></label>
+  <select id="itemFilter">
+   <option value="Battle Item">Battle Items</option><option value="Skill Card">Skill Cards</option><option value="Accessory">Equipment</option>
+  </select>
+  <div id="items" class="grid"></div>
+ </div>
+ <div class="panel">
+  <h2>Equipment assignments</h2>
+  <p class="muted">Every accessory you own is listed here, along with the Beast currently wearing it. Equipment can be moved between Beasts from the Bestiary.</p>
+  <div id="equipmentList" class="grid"></div>
+ </div>
+ <div class="panel">
+  <h2>Battle items</h2>
+  <p class="muted">Battle items are consumed when used. Healing and status remedies take effect immediately; boosters last either one turn or the entire battle. Beasts recover automatically after battle. Item use will be connected to the full combat system in the next development stage.</p>
+  <div id="battleItemGuide" class="grid"></div>
+ </div>
+</section>
+<section id="store" class="view">
+ <div class="panel"><h2>Daily Store</h2><p class="muted">Two healing item types rotate every 24 hours. Unpurchased stock expires at reset.</p><p id="dailyCountdown" class="tag"></p><div id="dailyStock" class="grid"></div></div>
+ <div class="panel"><h2>Weekly Store</h2><p class="muted">One featured buff item. Only two copies are available each week.</p><p id="weeklyCountdown" class="tag"></p><div id="weeklyStock" class="grid"></div></div>
+ </section>
+ <section id="history" class="view"><div class="panel"><h2>Scan History</h2><p class="muted">This browser's local player profile. Online account syncing will be needed for cross-device multiplayer.</p><div id="historyList"></div></div><div class="panel"><h2>Merge History</h2><div id="mergeHistoryList"></div></div></section>
+<section id="battle" class="view">
+ <div class="panel">
+  <h2>Battle Arena</h2>
+  <p class="muted">A simple solo battle sandbox. Choose one of your Beasts and test its basic attack against a practice opponent. Online and local multiplayer are future development stages.</p>
+  <label for="fighter">Choose a monster</label><select id="fighter"></select>
+  <div id="battleStatus" class="reward">Choose a monster to begin.</div>
+  <div class="actions" style="margin-top:12px"><button class="btn primary" id="attackBtn">Attack practice opponent</button></div>
+ </div>
+</section>
+<section id="players" class="view">
+ <div class="panel"><h2>Player Profile</h2><div class="monhead"><div class="avatar" id="playerEmblem">◇</div><div><h3 id="playerNameDisplay">Player</h3><span class="muted small">Your local prototype profile</span></div></div><p><b>Player ID:</b> <span class="tag" id="playerIdDisplay"></span></p><label for="playerNameInput">Player Name</label><input id="playerNameInput" maxlength="20" placeholder="Choose a player name"><label for="playerEmblemInput">Emblem</label><select id="playerEmblemInput"><option value="◇">◇ Crystal</option><option value="🐉">🐉 Dragon</option><option value="🐺">🐺 Wolf</option><option value="🔥">🔥 Flame</option><option value="🌙">🌙 Moon</option><option value="⭐">⭐ Star</option><option value="🛡️">🛡️ Shield</option></select><button class="btn primary" id="saveProfile">Save Profile</button><p class="muted small">This Player ID is generated locally for this prototype. Finding players, battles, and trades across devices will require online accounts and a shared backend.</p></div>
+ <div class="panel"><h2>Preset Teams</h2><p class="muted">Save two teams of exactly three Beasts. A Beast can appear in both presets. You can also choose a custom team before a battle.</p><div id="teamPresets" class="grid"></div><div class="panel" style="margin-top:12px"><h3>Battle Team Selection</h3><label for="teamChoice">Choose your team</label><select id="teamChoice"><option value="1">Preset Team 1</option><option value="2">Preset Team 2</option><option value="custom">Custom Team</option></select><div id="customTeamPicker"></div><button class="btn primary" id="lockTeam">Confirm Team Selection</button><p id="selectedTeamStatus" class="muted small">No team selected yet.</p></div></div>
+ <div class="panel"><h2>Player Connections</h2><p class="muted">Player search, challenge requests, and trading will be added with the online multiplayer backend. Bluetooth phone-to-phone pairing is not supported reliably by ordinary mobile browsers.</p></div>
+</section>
+</main>
+<footer>Barcode Beasts prototype · Progress is stored on this device in this browser. Clearing browser data may erase it.</footer>
+<div id="rewardModal" class="modalback"><div class="modal"><h2>Scan Reward</h2><div id="rewardModalBody"></div><div class="actions"><button class="btn primary" id="confirmReward">Confirm</button></div></div></div>
+<script>
+const species = [
+["DRK-001","Fire Drake","Drake","Fire","Rare","🐉",70,95,50,75,["Claw Strike","Ember Breath","Flame Guard","Inferno Burst"]],
+["DRK-002","Tide Drake","Drake","Water","Rare","🐲",85,70,75,55,["Tail Strike","Water Jet","Tidal Shield","Abyssal Surge"]],
+["DRK-003","Rune Drake","Drake","Arcane","Epic","🔮",65,80,65,85,["Rune Claw","Glyph Bolt","Mystic Ward","Aether Flare"]],
+["WLF-001","Ember Wolf","Wolf","Fire","Uncommon","🐺",55,75,45,95,["Bite","Cinder Dash","Pack Howl","Blazing Pounce"]],
+["WLF-002","Gale Wolf","Wolf","Air","Uncommon","🐺",60,65,55,100,["Bite","Wind Rush","Evasive Step","Cyclone Howl"]],
+["WLF-003","Dusk Wolf","Wolf","Darkness","Rare","🐺",65,80,60,90,["Shadow Bite","Gloom Pounce","Dread Howl","Nightfall"]],
+["GOL-001","Granite Golem","Golem","Earth","Uncommon","🗿",110,65,110,25,["Stone Fist","Rock Toss","Fortify","Quake Slam"]],
+["GOL-002","Magma Golem","Golem","Fire","Rare","🌋",95,85,90,35,["Lava Fist","Magma Toss","Heat Shield","Eruption"]],
+["GOL-003","Dawn Golem","Golem","Light","Epic","🗿",100,65,105,35,["Radiant Fist","Gleam","Sanctuary","Daybreak"]],
+["SER-001","Abyss Serpent","Serpent","Water","Rare","🐍",80,75,65,70,["Coil","Undertow","Mist Veil","Deep Surge"]],
+["SER-002","Venom Serpent","Serpent","Earth","Uncommon","🐍",65,75,55,85,["Fang","Venom Spit","Shed Skin","Toxic Coil"]],
+["SER-003","Astral Serpent","Serpent","Arcane","Epic","🐍",70,85,65,80,["Star Fang","Astral Ray","Phase Veil","Cosmic Spiral"]],
+["BRD-001","Ashwing","Bird","Fire","Rare","🦅",65,85,45,100,["Peck","Ash Dive","Updraft","Phoenix Gust"]],
+["BRD-002","Stormcrest","Bird","Air","Uncommon","🪽",60,70,50,105,["Wing Slash","Gust","Feather Guard","Storm Call"]],
+["BRD-003","Solwing","Bird","Light","Epic","🕊️",75,70,70,90,["Beak Strike","Radiant Wing","Healing Light","Solar Flare"]],
+["ELM-001","Flarekin","Elemental","Fire","Uncommon","🔥",60,80,50,75,["Spark","Flame Wave","Warmth","Firestorm"]],
+["ELM-002","Mistling","Elemental","Water","Common","💧",70,55,65,70,["Bubble","Water Pulse","Mist Screen","Healing Rain"]],
+["ELM-003","Aetherkin","Elemental","Arcane","Rare","✨",65,75,60,80,["Arc Bolt","Mana Ripple","Rune Screen","Aether Burst"]],
+["CEL-001","Solara Lion","Celestial","Light","Epic","🦁",95,85,85,65,["Noble Roar","Radiant Claw","Grace","Solar Judgment"]],
+["CEL-002","Starhorn","Celestial","Arcane","Rare","🦄",75,65,75,85,["Horn Jab","Starlight","Astral Guard","Comet Rush"]],
+["CEL-003","Eclipse Stag","Celestial","Darkness","Legendary","🦌",85,90,80,80,["Antler Strike","Eclipse Veil","Dread Aura","Eventide"]],
+["BST-001","Thornback","Beast","Earth","Common","🐻",100,60,90,40,["Maul","Bramble Bash","Thick Hide","Root Crash"]],
+["BST-002","Blazefang","Beast","Fire","Uncommon","🐅",75,85,55,85,["Rend","Flame Pounce","War Cry","Wildfire"]],
+["BST-003","Night Prowler","Beast","Darkness","Rare","🐈‍⬛",65,90,55,100,["Rake","Shadow Step","Ambush","Midnight Hunt"]],
+["AQU-001","Reefguard","Aquatic","Water","Uncommon","🐢",105,55,100,30,["Shell Bash","Tidal Push","Shell Guard","Reef Wall"]],
+["AQU-002","Voltfin","Aquatic","Arcane","Rare","🐟",65,80,55,95,["Fin Slice","Arc Spark","Current Dash","Voltage Surge"]],
+["AQU-003","Dreadfin","Aquatic","Darkness","Epic","🦈",85,95,65,75,["Bite","Blackwater","Predator's Focus","Abyssal Terror"]],
+["DEM-001","Cinderfiend","Demon","Fire","Rare","👹",80,90,65,70,["Claw","Hellfire","Scorch Mark","Infernal Roar"]],
+["DEM-002","Voidspawn","Demon","Darkness","Epic","👾",75,85,75,75,["Void Touch","Gloom Bolt","Dread Skin","Rift Break"]],
+["DEM-003","Hexborn","Demon","Arcane","Legendary","🌀",70,95,65,85,["Hex Claw","Curse Bolt","Spell Snare","Witchfire"]],
+["UND-001","Bone Drake","Undead","Darkness","Epic","💀",90,85,90,45,["Bone Bite","Grave Breath","Hollow Guard","Deathless Roar"]],
+["UND-002","Gravewalker","Undead","Water","Rare","👻",75,65,75,65,["Wraith Touch","Cold Mist","Fade","Grave Tide"]],
+["UND-003","Hollowguard","Undead","Earth","Uncommon","🛡️",100,65,100,35,["Rusty Strike","Grave Shield","Stone March","Crypt Slam"]],
+["INS-001","Embercarapace","Insect","Fire","Uncommon","🪲",70,75,75,65,["Mandible Snap","Cinder Spray","Carapace Guard","Scorch Swarm"]],
+["INS-002","Verdant Mantis","Insect","Earth","Rare","🦗",65,90,55,100,["Scythe Slash","Leaf Ambush","Chitin Guard","Verdant Fury"]],
+["INS-003","Runemoth","Insect","Arcane","Epic","🦋",60,75,55,95,["Dust Wing","Rune Dust","Mirage","Lunar Dust"]]
+];
+const rarityOrder=["Common","Uncommon","Rare","Epic","Legendary","Mythical"];
+const rarityWeight=[38,28,18,10,5,1];
+const rarityBonus={Common:[2,5],Uncommon:[5,10],Rare:[10,15],Epic:[15,25],Legendary:[25,40],Mythical:[40,50]};
+const emojis={Fire:"🔥",Water:"💧",Earth:"🪨",Air:"🌪️",Light:"☀️",Darkness:"🌑",Arcane:"✨"};
+const accessoryCatalog=[
+ {name:"Vitality Charm",stat:"hp",label:"Maximum HP"},{name:"Power Ring",stat:"attack",label:"Attack"},{name:"Guardian Emblem",stat:"defense",label:"Defense"},{name:"Windstep Band",stat:"speed",label:"Speed"},
+ ...Object.keys(emojis).map(e=>({name:`${e} Catalyst`,stat:"elementDamage",element:e,label:`${e} damage`})),
+ ...Object.keys(emojis).map(e=>({name:`${e} Ward`,stat:"resistance",element:e,label:`${e} resistance`})),
+ {name:"Prismatic Ward",stat:"resistance",element:"All",label:"All-element resistance",fixedRarity:"Mythical"}
+];
+const battleItemCatalog=[
+ {name:"Minor Potion",bonus:"Restores 25% of a Beast's maximum HP",effect:"heal",power:25,duration:"Instant",category:"Healing"},
+ {name:"Greater Potion",bonus:"Restores 50% of a Beast's maximum HP",effect:"heal",power:50,duration:"Instant",category:"Healing"},
+ {name:"Mega Potion",bonus:"Restores 75% of a Beast's maximum HP",effect:"heal",power:75,duration:"Instant",category:"Healing"},
+ {name:"Antidote",bonus:"Removes Poison",effect:"cleanse",status:"Poison",duration:"Instant",category:"Status remedy"},
+ {name:"Burn Salve",bonus:"Removes Burn",effect:"cleanse",status:"Burn",duration:"Instant",category:"Status remedy"},
+ {name:"Frostleaf Remedy",bonus:"Removes Slow",effect:"cleanse",status:"Slow",duration:"Instant",category:"Status remedy"},
+ {name:"Panacea",bonus:"Removes any one negative status effect",effect:"cleanseAll",duration:"Instant",category:"Status remedy"},
+ {name:"Quickstrike Tonic",bonus:"+20% Attack",effect:"attack",power:20,duration:"1 turn",category:"Stat booster"},
+ {name:"Fleetfoot Draught",bonus:"+20% Speed",effect:"speed",power:20,duration:"1 turn",category:"Stat booster"},
+ {name:"Focus Tonic",bonus:"+20% elemental damage",effect:"elementDamage",power:20,duration:"1 turn",category:"Stat booster"},
+ {name:"Ironhide Elixir",bonus:"+20% Defense",effect:"defense",power:20,duration:"Entire battle",category:"Stat booster"},
+ {name:"Battle Fury",bonus:"+15% Attack",effect:"attack",power:15,duration:"Entire battle",category:"Stat booster"},
+ {name:"Guardian Brew",bonus:"+15% Defense",effect:"defense",power:15,duration:"1 turn",category:"Stat booster"},
+ {name:"Swiftstep Elixir",bonus:"+15% Speed",effect:"speed",power:15,duration:"Entire battle",category:"Stat booster"}
+];
+const defaultState={monsters:[],items:[],scanned:{},gold:100,nextId:1,battleBag:[]};
+let state;
+try{
+ state={...defaultState,...JSON.parse(localStorage.getItem("bb-save")||"{}")};
+ if(!Array.isArray(state.items))state.items=[];
+ if(!Array.isArray(state.monsters))state.monsters=[];
+ if(!state.scanned||typeof state.scanned!=="object")state.scanned={};
+ // Migrate the earlier prototype's three equipment slots into the new two-accessory system.
+ state.monsters.forEach(m=>{if(!m.equipped||Array.isArray(m.equipped))m.equipped={};});
+ state.items=state.items.map(i=>{
+  if(i.kind==="Equipment"){
+   i.kind="Accessory";i.slot="Accessory";i.stat=i.stat||"attack";i.value=i.value||5;i.valueType="percent";i.bonus=`+${i.value}% ${i.stat}`;
+  }
+  if(i.kind==="Consumable")i.kind="Battle Item";
+  i.qty=i.qty||1;return i;
+ });
+ state.items.forEach(i=>{if(i.kind==="Accessory"&&i.equippedBy){const m=state.monsters.find(x=>x.id===i.equippedBy);if(m){m.equipped=m.equipped||{};const slot=m.equipped.Accessory1?"Accessory2":"Accessory1";m.equipped[slot]=i.id;i.slot=slot;}}});
+ state.battleBag=[];
+}catch{state={...defaultState}}
+function save(){localStorage.setItem("bb-save",JSON.stringify(state));render()}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
+function seededIndex(str,len){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)%len}
+function speciesForBarcode(code){return species[seededIndex(code,species.length)]}
+function statRoll(base){return Math.max(5,Math.round(base*(0.85+Math.random()*0.30)))}
+function addItem(item){
+ const existing=state.items.find(i=>i.name===item.name&&i.kind===item.kind&&i.kind!=="Accessory");
+ if(existing)existing.qty=(existing.qty||1)+(item.qty||1);
+ else state.items.push({...item,id:"IT-"+state.nextId++,qty:item.qty||1});
+ return state.items[state.items.length-1];
+}
+function makeMonster(s){
+ const [sid,name,family,element,rarity,emoji,hp,atk,def,spd,skills]=s;
+ const shuffled=[...skills].sort(()=>Math.random()-.5);
+ return {id:"BB-"+String(state.nextId++).padStart(5,"0"),speciesId:sid,name,family,element,rarity,emoji,level:1,xp:0,maxHp:statRoll(hp),hp:0,attack:statRoll(atk),defense:statRoll(def),speed:statRoll(spd),abilities:shuffled.slice(0,3),equipped:{},created:new Date().toISOString()};
+}
+function rollRarity(){let n=Math.random()*rarityWeight.reduce((a,b)=>a+b,0);for(let i=0;i<rarityWeight.length;i++){n-=rarityWeight[i];if(n<0)return rarityOrder[i]}return "Common"}
+function makeAccessory(base){
+ const rarity=base.fixedRarity||rollRarity();const [lo,hi]=rarityBonus[rarity];const value=Math.round((lo+Math.random()*(hi-lo))*10)/10;
+ const statLabel=base.label;const item={name:base.name,kind:"Accessory",rarity,stat:base.stat,element:base.element||null,value,valueType:"percent",bonus:`+${value}% ${statLabel}`,description:base.element==="All"?"Reduces damage from all seven elements.":base.stat==="resistance"?`Reduces incoming ${base.element} damage.`:base.stat==="elementDamage"?`Boosts attacks matching the ${base.element} element.`:`Increases the Beast's ${statLabel.toLowerCase()}.`};
+ return item;
+}
+function makeBattleItem(){return {...pick(battleItemCatalog),kind:"Battle Item"}}
+function rewardFor(code){
+ const battleItem=makeBattleItem();addItem(battleItem);
+ if(state.scanned[code]){state.gold+=5;return {type:"repeat",battleItem,detail:"Repeat scan: +5 Gold and a guaranteed battle item."}}
+ const r=Math.random()*100;let bonus=null;
+ if(r<32){const m=makeMonster(speciesForBarcode(code));state.monsters.push(m);bonus={type:"monster",monster:m}}
+ else if(r<58){const item=makeAccessory(pick(accessoryCatalog));addItem(item);bonus={type:"item",item}}
+ return {type:"scan",battleItem,bonus};
+}
+function discover(code){
+ code=code.trim();if(!/^[0-9A-Za-z-]{4,40}$/.test(code)){document.getElementById("scanStatus").textContent="Enter a barcode with at least four characters.";return}
+ const result=rewardFor(code);state.scanned[code]=true;const latest=document.getElementById("latest");
+ let html=`<div class="reward"><h3>Guaranteed battle item!</h3><b>${result.battleItem.name}</b><p>${result.battleItem.bonus}</p><span class="tag">${result.battleItem.duration}</span>`;
+ if(result.type==="repeat")html+=`<p>${result.detail}</p>`;
+ else if(result.bonus?.type==="monster"){const m=result.bonus.monster;html+=`<hr><h3>Bonus discovery: New Beast!</h3><div style="font-size:38px">${m.emoji}</div><b>${m.name}</b><div class="muted small">${m.family} · ${m.element} · ${m.rarity}</div><p>HP ${m.maxHp} · ATK ${m.attack} · DEF ${m.defense} · SPD ${m.speed}</p><span class="tag">Individual ID: ${m.id}</span>`}
+ else if(result.bonus?.type==="item"){const i=result.bonus.item;html+=`<hr><h3>Bonus discovery: Accessory!</h3><b>${i.name}</b><p>${i.rarity} · ${i.bonus}</p>`}
+ else html+=`<p class="muted">No additional bonus this time. Keep scanning!</p>`;
+ latest.innerHTML=html+`</div>`;document.getElementById("scanStatus").textContent="Discovery recorded on this device.";save();
+}
+document.getElementById("scanBtn").onclick=()=>discover(document.getElementById("barcode").value);
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===b.dataset.tab));});
+function render(){
+ document.getElementById("countMon").textContent=state.monsters.length;
+ document.getElementById("countSpecies").textContent=new Set(state.monsters.map(m=>m.speciesId)).size;
+ document.getElementById("gold").textContent=state.gold;
+ const list=document.getElementById("monsters");
+ list.innerHTML=state.monsters.length?state.monsters.map(m=>{
+  m.equipped=m.equipped||{};
+  const slots=["Accessory1","Accessory2"].map((slot,index)=>{const item=state.items.find(i=>i.id===m.equipped[slot]);return `<div class="slotrow"><span><b>Accessory slot ${index+1}</b><br><span class="muted small">${item?`${item.name} · ${item.bonus}`:"Empty"}</span></span>${item?`<button class="btn" onclick="unequipItem('${item.id}')">Remove</button>`:`<span class="tag">Empty</span>`}</div>`}).join("");
+  const available=state.items.filter(i=>i.kind==="Accessory"&&!i.equippedBy);
+  const picker=available.length?`<label class="small" for="equipPick-${m.id}">Choose equipment</label><select id="equipPick-${m.id}">${available.map(i=>`<option value="${i.id}">${i.name} · ${i.rarity} · ${i.bonus}</option>`).join("")}</select><button class="btn primary" onclick="equipAccessoryForMonster('${m.id}')">Equip selected</button>`:`<p class="muted small">No unequipped accessories available.</p>`;
+  return `<article class="mon"><div class="monhead"><div class="avatar">${m.emoji}</div><div><h3>${m.name}</h3><span class="muted small">${raceGlyph(m.family)} ${m.family} · ${elementGlyph(m.element)} ${m.element}</span></div></div><span class="tag">${m.rarity}</span><span class="tag">Lv. ${m.level}</span><p class="small">HP ${m.maxHp} · ATK ${m.attack} · DEF ${m.defense} · SPD ${m.speed}</p><p class="small muted">${(m.abilities||[]).join(" · ")}</p><div class="panel" style="padding:10px;margin:10px 0"><b>Equipment</b>${slots}${picker}</div><div class="actions"><button class="btn" onclick="sellMonster('${m.id}')">Sell · 10G</button><button class="btn" onclick="releaseMonster('${m.id}')">Release</button></div></article>`;
+ }).join(""):'<p class="muted">No Beasts yet. Scan a barcode to discover your first one.</p>';
+ const sel=document.getElementById("fighter"),old=sel.value;sel.innerHTML=state.monsters.map(m=>`<option value="${m.id}">${m.name} · Lv.${m.level} · ${raceGlyph(m.family)} ${elementGlyph(m.element)}</option>`).join("");if(state.monsters.some(m=>m.id===old))sel.value=old;
+ renderInventory();
+}
+function renderInventory(){
+ const filter=document.getElementById("itemFilter")?.value||"All";
+ const visible=state.items.filter(i=>filter==="All"||(filter==="Accessory"?i.kind==="Accessory":i.kind===filter));
+ const total=state.items.reduce((n,i)=>n+(i.qty||1),0);
+ document.getElementById("itemKinds").textContent=new Set(state.items.map(i=>i.name)).size;
+ document.getElementById("itemTotal").textContent=total;
+ document.getElementById("gearEquipped").textContent=state.monsters.reduce((n,m)=>n+Object.values(m.equipped||{}).filter(Boolean).length,0);
+ const items=document.getElementById("items");
+ items.innerHTML=visible.length?visible.map(i=>{
+  const wearer=i.kind==="Accessory"&&i.equippedBy?state.monsters.find(m=>m.id===i.equippedBy):null;
+  const assignment=i.kind==="Accessory"?`<p class="small ${wearer?"":"muted"}">${wearer?`Equipped by: <b>${wearer.name}</b>`:"Unequipped"}</p>`:"";
+  const action=i.kind==="Accessory"&&wearer?`<button class="btn" onclick="unequipItem('${i.id}')">Unequip</button>`:i.kind==="Battle Item"?`<span class="tag">${i.duration}</span>`:"";
+  return `<article class="itemcard"><h3>${i.name}</h3><span class="tag">${i.kind==="Accessory"?"Equipment":i.kind}</span>${i.rarity?`<span class="tag">${i.rarity}</span>`:""}<p class="muted small">${i.bonus||i.description||""}</p>${i.description?`<p class="small muted">${i.description}</p>`:""}<p class="small">Quantity: <b class="qty">${i.qty||1}</b></p>${assignment}<div class="actions" style="margin-top:8px">${action}</div></article>`;
+ }).join(""):'<p class="muted">No items in this category yet. Scan barcodes to find accessories and battle supplies.</p>';
+ const equipment=state.items.filter(i=>i.kind==="Accessory");
+ document.getElementById("equipmentList").innerHTML=equipment.length?equipment.map(i=>{const m=state.monsters.find(x=>x.id===i.equippedBy);return `<article class="itemcard"><h3>${i.name}</h3><span class="tag">${i.rarity}</span><p class="muted small">${i.bonus}</p><p class="small">${m?`Equipped by: <b>${m.name}</b>`:"Unequipped · Available in the Bestiary"}</p></article>`}).join(""):'<p class="muted">No equipment owned yet. Accessories may appear as bonus scan rewards.</p>';
+ const guide=document.getElementById("battleItemGuide");
+ guide.innerHTML=state.items.filter(i=>i.kind==="Battle Item").length?state.items.filter(i=>i.kind==="Battle Item").map(i=>`<article class="itemcard"><h3>${i.name}</h3><span class="tag">${i.category}</span><span class="tag">${i.duration}</span><p class="muted small">${i.bonus}</p><p class="small">Owned: <b class="qty">${i.qty||1}</b></p></article>`).join(""):'<p class="muted">No battle items yet. Every successful scan guarantees one.</p>';
+}
+function equipAccessoryForMonster(monsterId){
+ const m=state.monsters.find(x=>x.id===monsterId),select=document.getElementById(`equipPick-${monsterId}`),item=state.items.find(x=>x.id===select?.value);
+ if(!m||!item||item.kind!=="Accessory"||item.equippedBy){alert("Choose an available accessory.");return}
+ m.equipped=m.equipped||{};const slot=!m.equipped.Accessory1?"Accessory1":!m.equipped.Accessory2?"Accessory2":null;
+ if(!slot){alert("Both accessory slots are occupied. Remove one first.");return}
+ m.equipped[slot]=item.id;item.equippedBy=m.id;item.slot=slot;save();
+}
+function unequipItem(id){const item=state.items.find(i=>i.id===id);if(!item||!item.equippedBy)return;const m=state.monsters.find(x=>x.id===item.equippedBy);if(m?.equipped){for(const [slot,itemId] of Object.entries(m.equipped)){if(itemId===id)delete m.equipped[slot]}}delete item.equippedBy;item.slot="Accessory";save()}
+document.getElementById("itemFilter").addEventListener("change",renderInventory);
+
+function sellMonster(id){const i=state.monsters.findIndex(m=>m.id===id);if(i<0)return;if(!confirm("Sell this monster for 10 Gold?"))return;state.monsters.splice(i,1);state.gold+=10;save()}
+function releaseMonster(id){const i=state.monsters.findIndex(m=>m.id===id);if(i<0)return;if(!confirm("Release this monster? This cannot be undone."))return;const m=state.monsters[i];for(const item of state.items){if(item.equippedBy===id){delete item.equippedBy;item.slot="Accessory"}}state.battleBag=state.battleBag.filter(itemId=>state.items.some(item=>item.id===itemId));state.monsters.splice(i,1);addItem({name:"Wild Essence",kind:"Material",bonus:"Received by releasing a monster"});save()}
+let dummyHp=100;
+document.getElementById("attackBtn").onclick=()=>{const m=state.monsters.find(x=>x.id===document.getElementById("fighter").value);if(!m){document.getElementById("battleStatus").textContent="Discover a monster first.";return}const damage=Math.max(1,m.attack-15);dummyHp-=damage;let msg=`${m.name} deals ${damage} damage to the practice opponent. Dummy HP: ${Math.max(0,dummyHp)}/100.`;if(dummyHp<=0){msg+=" Dummy defeated! Your monster gains 10 XP and you earn 5 Gold.";awardXP(m,10);state.gold+=5;dummyHp=100}document.getElementById("battleStatus").textContent=msg;save()};
+
+let stream=null,scanLoop=null,detecting=false;
+const video=document.getElementById("video");
+const scanStatus=document.getElementById("scanStatus");
+function cameraErrorMessage(e){
+ const name=e?.name||"UnknownError";
+ if(name==="NotAllowedError"||name==="PermissionDeniedError") return "Chrome blocked camera access. Check this page's camera permission, then reload the prototype.";
+ if(name==="NotFoundError"||name==="DevicesNotFoundError") return "No available camera was found. Check that your phone camera is available to Chrome.";
+ if(name==="NotReadableError"||name==="TrackStartError") return "The camera is busy or couldn't be opened. Close other apps using the camera and try again.";
+ if(name==="OverconstrainedError"||name==="ConstraintNotSatisfiedError") return "The requested camera mode isn't available. Try again; the scanner will use the default camera.";
+ if(name==="SecurityError") return "Chrome blocked camera access because this page isn't running in a permitted secure context. Open the prototype from a secure HTTPS page.";
+ return `Camera error (${name}): ${e?.message||"No additional details"}.`;
+}
+document.getElementById("startCam").onclick=async()=>{
+ if(!navigator.mediaDevices?.getUserMedia){scanStatus.textContent="Camera access isn't available in this page context. Opening the HTML directly from Downloads may block camera access; Chrome generally needs HTTPS or localhost. Enter a barcode manually for now.";return}
+ if(!("BarcodeDetector" in window)){scanStatus.textContent="This Chrome version doesn't provide built-in barcode detection. Enter a barcode manually for now.";return}
+ try{
+  scanStatus.textContent="Requesting camera access…";
+  const supported=typeof BarcodeDetector.getSupportedFormats==="function"?await BarcodeDetector.getSupportedFormats():["ean_13","ean_8","upc_a","upc_e","code_128","code_39","qr_code"];
+  const wanted=["ean_13","ean_8","upc_a","upc_e","code_128","code_39","qr_code"];
+  const formats=wanted.filter(x=>supported.includes(x));
+  if(!formats.length) throw new Error("No common product barcode formats are supported by this browser.");
+  const detector=new BarcodeDetector({formats});
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});}
+  catch(firstError){
+   if(firstError?.name==="OverconstrainedError"||firstError?.name==="ConstraintNotSatisfiedError") stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+   else throw firstError;
+  }
+  video.srcObject=stream;video.style.display="block";await video.play();
+  document.getElementById("startCam").disabled=true;
+  document.getElementById("stopCam").disabled=false;
+  scanStatus.textContent="Camera is on. Point it at a product barcode.";
+  if(scanLoop)clearInterval(scanLoop);
+  scanLoop=setInterval(async()=>{
+   if(detecting||!stream)return;
+   detecting=true;
+   try{const codes=await detector.detect(video);if(codes.length&&codes[0].rawValue){const value=codes[0].rawValue;document.getElementById("barcode").value=value;stopCamera();discover(value);}}
+   catch(err){scanStatus.textContent=`Camera is running, but barcode detection failed: ${err?.message||err}`;}
+   finally{detecting=false;}
+  },500);
+ }catch(e){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  video.srcObject=null;video.style.display="none";
+  scanStatus.textContent=cameraErrorMessage(e);
+ }
+};
+function stopCamera(){if(scanLoop)clearInterval(scanLoop);scanLoop=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.style.display="none";document.getElementById("startCam").disabled=false;document.getElementById("stopCam").disabled=true}
+document.getElementById("stopCam").onclick=stopCamera;
+
+// ===== Barcode Beasts feature update =====
+state.scanHistory=Array.isArray(state.scanHistory)?state.scanHistory:[];
+state.mergeHistory=Array.isArray(state.mergeHistory)?state.mergeHistory:[];
+state.scanned=state.scanned||{};
+state.playerProfile=state.playerProfile||('LOCAL-'+Math.random().toString(36).slice(2,10));
+state.playerName=state.playerName||'Player';
+state.playerEmblem=state.playerEmblem||'◇';
+state.teamPresets=Array.isArray(state.teamPresets)?state.teamPresets:[[],[]];
+while(state.teamPresets.length<2)state.teamPresets.push([]);
+state.selectedTeam=state.selectedTeam||null;
+state.items=state.items.map(i=>{if(i.category==='Skill Card'){i.kind='Skill Card';i.qty=1;}else if(i.kind!=='Accessory')i.kind='Battle Item';return i;});
+const healingCatalog=[
+ {name:'Minor Potion',bonus:'Restores 10 HP',effect:'healFlat',power:10,category:'Healing'},
+ {name:'Healing Potion',bonus:'Restores 25 HP',effect:'healFlat',power:25,category:'Healing'},
+ {name:'Greater Potion',bonus:'Restores 50 HP',effect:'healFlat',power:50,category:'Healing'},
+ {name:'Superior Potion',bonus:'Restores 75 HP',effect:'healFlat',power:75,category:'Healing'},
+ {name:'Major Potion',bonus:'Restores 100 HP',effect:'healFlat',power:100,category:'Healing'},
+ {name:'Full Restore',bonus:'Restores HP to maximum',effect:'healFull',power:100,category:'Healing'}
+];
+const weeklyCatalog=[
+ {name:'Might Elixir',bonus:'+20% Attack for one battle',effect:'attack',power:20,duration:'Entire battle',category:'Stat booster'},
+ {name:'Ironhide Elixir',bonus:'+20% Defense for one battle',effect:'defense',power:20,duration:'Entire battle',category:'Stat booster'},
+ {name:'Fleetfoot Draught',bonus:'+20% Speed for one battle',effect:'speed',power:20,duration:'Entire battle',category:'Stat booster'},
+ {name:'Elemental Focus',bonus:'+20% elemental damage for one battle',effect:'elementDamage',power:20,duration:'Entire battle',category:'Stat booster'},
+ {name:'Prismatic Guard',bonus:'+20% elemental resistance for one battle',effect:'resistance',power:20,duration:'Entire battle',category:'Stat booster'}
+];
+function dateKey(){return new Date().toLocaleDateString('en-CA')}
+function weekKey(){const d=new Date();const jan=new Date(d.getFullYear(),0,1);return d.getFullYear()+'-W'+Math.ceil((((d-jan)/86400000)+jan.getDay()+1)/7)}
+function nextReset(ms){return Math.max(0,ms-Date.now())}
+function fmtTime(ms){let sec=Math.floor(ms/1000),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return `${h}h ${m}m`}
+function currentDaily(){const key=dateKey();if(state.dailyStore?.key!==key){const pool=[...healingCatalog];const first=pool.splice(Math.floor(Math.random()*pool.length),1)[0];const second=pool.splice(Math.floor(Math.random()*pool.length),1)[0];state.dailyStore={key,items:[first,second].map(x=>({...x,stock:5}))};saveNoRender()}return state.dailyStore}
+function currentWeekly(){const key=weekKey();if(state.weeklyStore?.key!==key){state.weeklyStore={key,item:{...weeklyCatalog[Math.floor(Math.random()*weeklyCatalog.length)],stock:2}};saveNoRender()}return state.weeklyStore}
+function saveNoRender(){localStorage.setItem('bb-save',JSON.stringify(state))}
+function addItem(item){const card=item.category==='Skill Card';const existing=!card&&state.items.find(i=>i.name===item.name&&i.kind===item.kind&&i.kind!=='Accessory'&&i.category!=='Skill Card');if(existing)existing.qty=(existing.qty||1)+(item.qty||1);else state.items.push({...item,id:'IT-'+state.nextId++,qty:item.qty||1});return state.items[state.items.length-1]}
+function makeSkillCard(element){const pool=species.filter(x=>x[3]===element).flatMap(x=>x[10]);return {name:pick(pool),kind:'Battle Item',category:'Skill Card',element,bonus:`Reusable ${element}-compatible Skill Card`,duration:'Reusable',qty:1,equippedBy:null}}
+function makeMonster(s){const [sid,name,family,element,rarity,emoji,hp,atk,def,spd,skills]=s;const shuffled=[...skills].sort(()=>Math.random()-.5);return {id:'BB-'+String(state.nextId++).padStart(5,'0'),speciesId:sid,name,family,element,rarity,emoji,level:1,xp:0,maxHp:statRoll(hp),hp:statRoll(hp),attack:statRoll(atk),defense:statRoll(def),speed:statRoll(spd),abilities:shuffled.slice(0,3),equipped:{},skillCardId:null,created:new Date().toISOString()}}
+function rollPrimary(focus,investment){let p=1/3;if(investment===25)p=.45;if(investment===75)p=.60;if(investment===150)p=.75;if(Math.random()<p)return focus;const others=['Beast','Accessory','Skill Card'].filter(x=>x!==focus);return pick(others)}
+let pendingReward=null;
+function discover(code){code=String(code||'').trim();if(!/^[0-9A-Za-z-]{4,40}$/.test(code)){document.getElementById('scanStatus').textContent='Enter a barcode with at least four characters.';return}
+ if(state.scanned[code]){alert('You have already scanned this item!');document.getElementById('scanStatus').textContent='This barcode is already in your local scan history.';return}
+ const investment=Number(document.getElementById('investment')?.value||0),focus=document.getElementById('focusReward')?.value||'Beast';if(investment>state.gold){alert('Not enough Gold for that scan investment.');return}
+ state.gold-=investment;const type=rollPrimary(focus,investment);let primary,rarity='Common';
+ if(type==='Beast'){const m=makeMonster(species[Math.floor(Math.random()*species.length)]);primary={type,name:m.name,rarity:m.rarity,monster:m};rarity=m.rarity}
+ else if(type==='Accessory'){const item=makeAccessory(pick(accessoryCatalog));primary={type,name:item.name,rarity:item.rarity,item};rarity=item.rarity}
+ else {const element=pick(Object.keys(emojis));const card=makeSkillCard(element);primary={type,name:card.name,rarity:'Uncommon',item:card};rarity='Uncommon'}
+ const rarityGold={Common:50,Uncommon:40,Rare:30,Epic:20,Legendary:10,Mythical:5};const gold=rarityGold[rarity]||40;const battleItems=[makeBattleItem(),makeBattleItem()];const refund=investment>0&&Math.random()<.05;if(refund)state.gold+=investment;state.gold+=gold;
+ const entry={id:'SH-'+Date.now(),barcode:code,date:new Date().toISOString(),primary,battleItems,gold,investment,refund,decision:'Pending'};
+ pendingReward={entry,primary,battleItems};
+ const body=document.getElementById('rewardModalBody');body.innerHTML=`<p><b>${primary.type}:</b> ${primary.name} <span class="tag">${rarity}</span></p><p><b>Battle Items:</b> ${battleItems.map(x=>x.name).join(', ')}</p><p><b>Gold:</b> ${gold} · Investment: ${investment} · ${refund?'Investment refunded!':'No refund'}</p>${type==='Beast'?'<p>Keep this Beast or release it for Gold?</p><div class="actions"><button class="btn" id="keepReward">Keep Beast</button><button class="btn" id="releaseReward">Release for Gold</button></div>':type==='Accessory'?'<p>Keep this Accessory or dismantle it for Gold?</p><div class="actions"><button class="btn" id="keepReward">Keep Accessory</button><button class="btn" id="releaseReward">Dismantle for Gold</button></div>':'<p>Keep this reusable Skill Card?</p><button class="btn" id="keepReward">Keep Skill Card</button>'}
+ <p class="muted small">The reward is committed when you confirm.</p>`;
+ document.getElementById('rewardModal').classList.add('show');
+ const commit=(decision)=>{if(!pendingReward)return;const e=pendingReward.entry;e.decision=decision;for(const bi of battleItems)addItem({...bi,kind:'Battle Item'});if(decision==='Kept'){if(type==='Beast')state.monsters.push(primary.monster);else addItem(primary.item)}else{const salvage={Common:10,Uncommon:15,Rare:25,Epic:40,Legendary:65,Mythical:100}[rarity]||10;state.gold+=salvage;e.salvageGold=salvage}state.scanned[code]=true;state.scanHistory.unshift(e);pendingReward=null;document.getElementById('rewardModal').classList.remove('show');document.getElementById('scanStatus').textContent='Discovery recorded in this local player profile.';document.getElementById('latest').innerHTML=`<div class="reward"><b>${e.primary.name}</b><p>${e.type||e.primary.type} · ${e.gold} Gold · Two Battle Items</p><span class="tag">${e.decision}</span></div>`;save()};
+ document.getElementById('confirmReward').onclick=()=>{if(type==='Beast'||type==='Accessory')commit('Kept');else commit('Kept')};document.getElementById('keepReward')?.addEventListener('click',()=>commit('Kept'));document.getElementById('releaseReward')?.addEventListener('click',()=>commit(type==='Beast'?'Released':'Dismantled'));
+}
+document.getElementById('scanBtn').onclick=()=>discover(document.getElementById('barcode').value);
+function render(){
+ document.getElementById('countMon').textContent=state.monsters.length;document.getElementById('countSpecies').textContent=new Set(state.monsters.map(m=>m.speciesId)).size;document.getElementById('gold').textContent=state.gold;
+ const list=document.getElementById('monsters');list.innerHTML=state.monsters.length?state.monsters.map(m=>{m.equipped=m.equipped||{};const slots=['Accessory1','Accessory2'].map((slot,index)=>{const item=state.items.find(i=>i.id===m.equipped[slot]);return `<div class="slotrow"><span><b>Accessory ${index+1}</b><br><span class="muted small">${item?item.name+' · '+item.bonus:'Empty'}</span></span>${item?`<button class="btn smallbtn" onclick="unequipItem('${item.id}')">Remove</button>`:'<span class="tag">Empty</span>'}</div>`}).join('');const card=state.items.find(i=>i.id===m.skillCardId);const available=state.items.filter(i=>i.kind==='Accessory'&&!i.equippedBy);const cards=state.items.filter(i=>i.category==='Skill Card'&&!i.equippedBy);const accPicker=available.length?`<select id="equipPick-${m.id}">${available.map(i=>`<option value="${i.id}">${i.name} · ${i.bonus}</option>`).join('')}</select><button class="btn" onclick="equipAccessoryForMonster('${m.id}')">Equip accessory</button>`:'';const cardPicker=cards.filter(i=>i.element===m.element).length?`<select id="cardPick-${m.id}">${cards.filter(i=>i.element===m.element).map(i=>`<option value="${i.id}">${i.name} (${i.element})</option>`).join('')}</select><button class="btn" onclick="equipSkillCard('${m.id}')">Equip Skill Card</button>`:'';return `<article class="mon"><div class="monhead"><div class="avatar">${m.emoji}</div><div><h3>${m.name}</h3><span class="muted small">${raceGlyph(m.family)} ${m.family} · ${elementGlyph(m.element)} ${m.element}</span></div></div><span class="tag">${m.rarity}</span><span class="tag">Lv. ${m.level}</span><p class="small">XP ${m.xp||0}/${xpNeeded(m.level)} · HP ${m.maxHp} · ATK ${m.attack} · DEF ${m.defense} · SPD ${m.speed}</p><p class="small"><b>Natural attacks:</b> ${(m.abilities||[]).join(' · ')}</p><div class="panel" style="padding:10px;margin:10px 0"><b>Accessories</b>${slots}${accPicker}<p><b>Skill Card:</b> ${card?elementGlyph(card.element)+' '+card.name+' ('+card.element+')':'Empty'}</p>${card?`<button class="btn smallbtn" onclick="unequipSkillCard('${m.id}')">Unequip Skill Card</button>`:''}${cardPicker}</div><div class="actions"><button class="btn" onclick="releaseMonster('${m.id}')">Release</button></div></article>`}).join(''):'<p class="muted">No Beasts yet. Scan a barcode to discover one.</p>';
+ const sel=document.getElementById('fighter'),old=sel.value;sel.innerHTML=state.monsters.map(m=>`<option value="${m.id}">${m.name} · Lv.${m.level} · ${raceGlyph(m.family)} ${elementGlyph(m.element)}</option>`).join('');if(state.monsters.some(m=>m.id===old))sel.value=old;
+ const primary=document.getElementById('mergePrimary'),donor=document.getElementById('mergeDonor'),oldP=primary.value,oldD=donor.value;primary.innerHTML=state.monsters.map(m=>`<option value="${m.id}">${m.name} · Lv.${m.level} · ${raceGlyph(m.family)} ${elementGlyph(m.element)}</option>`).join('');donor.innerHTML=state.monsters.map(m=>`<option value="${m.id}">${m.name} · Lv.${m.level} · ${raceGlyph(m.family)} ${elementGlyph(m.element)}</option>`).join('');if(state.monsters.some(m=>m.id===oldP))primary.value=oldP;if(state.monsters.some(m=>m.id===oldD))donor.value=oldD;updateMergePreview();renderInventory();renderStore();renderHistory();
+}
+function renderInventory(){const filter=document.getElementById('itemFilter')?.value||'All';const visible=state.items.filter(i=>filter==='All'||(filter==='Accessory'?i.kind==='Accessory':i.kind===filter));document.getElementById('itemKinds').textContent=new Set(state.items.map(i=>i.name)).size;document.getElementById('itemTotal').textContent=state.items.reduce((n,i)=>n+(i.qty||1),0);document.getElementById('gearEquipped').textContent=state.monsters.reduce((n,m)=>n+Object.values(m.equipped||{}).filter(Boolean).length,0);document.getElementById('items').innerHTML=visible.map(i=>`<article class="itemcard"><h3>${i.name}</h3><span class="tag">${i.kind}${i.category==='Skill Card'?' · Skill Card':''}</span>${i.rarity?`<span class="tag">${i.rarity}</span>`:''}<p class="muted small">${i.bonus||i.description||''}</p><p class="small">Quantity: <b>${i.qty||1}</b></p></article>`).join('')||'<p class="muted">No items in this category yet.</p>';document.getElementById('equipmentList').innerHTML=state.items.filter(i=>i.kind==='Accessory').map(i=>`<article class="itemcard"><h3>${i.name}</h3><p>${i.bonus}</p><p class="small">${i.equippedBy?'Equipped':'Unequipped'}</p></article>`).join('')||'<p class="muted">No accessories yet.</p>';document.getElementById('battleItemGuide').innerHTML=state.items.filter(i=>i.kind==='Battle Item').map(i=>`<article class="itemcard"><h3>${i.name}</h3><p>${i.bonus||''}</p><span class="tag">${i.category||'Battle Item'}</span><p>Owned: ${i.qty||1}</p></article>`).join('')||'<p class="muted">No Battle Items yet.</p>'}
+function renderStore(){const daily=currentDaily(),weekly=currentWeekly();const now=new Date(),midnight=new Date(now);midnight.setHours(24,0,0,0);const nextWeek=new Date(now);nextWeek.setDate(now.getDate()+((8-now.getDay())%7||7));nextWeek.setHours(0,0,0,0);document.getElementById('dailyCountdown').textContent='Resets in '+fmtTime(midnight-Date.now());document.getElementById('weeklyCountdown').textContent='Resets in '+fmtTime(nextWeek-Date.now());document.getElementById('dailyStock').innerHTML=daily.items.map((i,n)=>`<article class="storecard"><h3>${i.name}</h3><p>${i.bonus}</p><span class="tag">${i.stock} in stock</span><p>Price: 15 Gold</p><button class="btn primary" ${i.stock<=0||state.gold<15?'disabled':''} onclick="buyDaily(${n})">Buy for 15 Gold</button></article>`).join('');document.getElementById('weeklyStock').innerHTML=`<article class="storecard"><h3>${weekly.item.name}</h3><p>${weekly.item.bonus}</p><span class="tag">${weekly.item.stock} of 2 remaining</span><p>Price: 75 Gold</p><button class="btn primary" ${weekly.item.stock<=0||state.gold<75?'disabled':''} onclick="buyWeekly()">Buy for 75 Gold</button></article>`}
+function buyDaily(n){const d=currentDaily(),i=d.items[n];if(!i||i.stock<1||state.gold<15)return;state.gold-=15;i.stock--;addItem({...i,kind:'Battle Item',qty:1});save()}
+function buyWeekly(){const w=currentWeekly(),i=w.item;if(i.stock<1||state.gold<75)return;state.gold-=75;i.stock--;addItem({...i,kind:'Battle Item',qty:1});save()}
+function renderHistory(){document.getElementById('historyList').innerHTML=state.scanHistory.length?state.scanHistory.map(e=>`<div class="historyrow"><b>Barcode ${e.barcode}</b><p class="small muted">${new Date(e.date).toLocaleString()}</p><p>Primary: ${e.primary.name} (${e.primary.type}) · ${e.gold} Gold</p><p>Battle Items: ${e.battleItems.map(x=>x.name).join(', ')}</p><p class="small">Investment: ${e.investment} · ${e.refund?'Refunded':'Not refunded'} · Decision: ${e.decision}</p></div>`).join(''):'<p class="muted">No scans recorded yet.</p>';document.getElementById('mergeHistoryList').innerHTML=state.mergeHistory.length?state.mergeHistory.map(e=>`<div class="historyrow">${e.primaryName} (ID ${e.primaryId}) improved using ${e.donorName} (ID ${e.donorId}) · ${e.gold} Gold · ${new Date(e.date).toLocaleString()}</div>`).join(''):'<p class="muted">No merges recorded yet.</p>'}
+function equipSkillCard(monsterId){const m=state.monsters.find(x=>x.id===monsterId),sel=document.getElementById('cardPick-'+monsterId),card=state.items.find(x=>x.id===sel?.value);if(!m||!card||card.category!=='Skill Card'||card.element!==m.element||card.equippedBy)return alert('Choose an available compatible Skill Card.');if(m.skillCardId)unequipSkillCard(monsterId);m.skillCardId=card.id;card.equippedBy=m.id;save()}
+function unequipSkillCard(monsterId){const m=state.monsters.find(x=>x.id===monsterId);if(!m?.skillCardId)return;const c=state.items.find(x=>x.id===m.skillCardId);if(c)delete c.equippedBy;delete m.skillCardId;save()}
+function xpNeeded(level){return level*25}
+function awardXP(m,amount){m.xp=(m.xp||0)+amount;while(m.xp>=xpNeeded(m.level)&&m.level<50){m.xp-=xpNeeded(m.level);m.level++;m.maxHp=Math.round(m.maxHp*1.04);m.attack=Math.round(m.attack*1.04);m.defense=Math.round(m.defense*1.04);m.speed=Math.round(m.speed*1.02);m.hp=m.maxHp}}
+function updateMergePreview(){const a=state.monsters.find(m=>m.id===document.getElementById('mergePrimary')?.value),b=state.monsters.find(m=>m.id===document.getElementById('mergeDonor')?.value),box=document.getElementById('mergePreview'),attack=document.getElementById('mergeAttack');if(!a||!b||a.id===b.id||a.speciesId!==b.speciesId){box.textContent='Choose two different Beasts of the exact same species.';attack.innerHTML='';document.getElementById('mergeBtn').disabled=true;return}const pool=[...(a.abilities||[]),...(b.abilities||[])];attack.innerHTML=pool.map((x,i)=>`<option value="${i}">${x}</option>`).join('');const cost=(a.level+b.level)*10;const result=Math.min(50,a.level+Math.floor(b.level/2));box.innerHTML=`<b>Merge cost:</b> ${cost} Gold<br><b>Estimated level:</b> ${result}<br><b>Available attacks:</b> ${pool.join(' · ')}<br><span class="muted small">Choose one guaranteed attack; two of the remaining five are selected randomly.</span>`;document.getElementById('mergeBtn').disabled=state.gold<cost}
+document.getElementById('mergePrimary').onchange=updateMergePreview;document.getElementById('mergeDonor').onchange=updateMergePreview;document.getElementById('mergeAttack').onchange=()=>{};
+document.getElementById('mergeBtn').onclick=()=>{const a=state.monsters.find(m=>m.id===document.getElementById('mergePrimary').value),b=state.monsters.find(m=>m.id===document.getElementById('mergeDonor').value);if(!a||!b||a.id===b.id||a.speciesId!==b.speciesId)return alert('Select two different Beasts of the same species.');const cost=(a.level+b.level)*10;if(state.gold<cost)return alert('Not enough Gold.');const all=[...(a.abilities||[]),...(b.abilities||[])],chosen=Number(document.getElementById('mergeAttack').value),guaranteed=all[chosen],remaining=all.filter((_,i)=>i!==chosen).sort(()=>Math.random()-.5);if(!confirm(`Merge ${b.name} into ${a.name} for ${cost} Gold? The donor will be consumed. One chosen attack and two random attacks will remain.`))return;state.gold-=cost;a.level=Math.min(50,a.level+Math.floor(b.level/2));a.xp=0;const base=species.find(x=>x[0]===a.speciesId);const scale=1.05+Math.min(.25,(a.level+b.level)/200);a.maxHp=Math.round(base[6]*scale*(.95+Math.random()*.20));a.hp=a.maxHp;a.attack=Math.round(base[7]*scale*(.95+Math.random()*.20));a.defense=Math.round(base[8]*scale*(.95+Math.random()*.20));a.speed=Math.round(base[9]*scale*(.95+Math.random()*.20));a.abilities=[guaranteed,...remaining.slice(0,2)];
+ // Transfer donor accessories if primary has room; otherwise leave them unequipped in inventory.
+ const donorGear=state.items.filter(i=>i.kind==='Accessory'&&i.equippedBy===b.id);for(const item of donorGear){delete item.equippedBy;const slots=Object.keys(a.equipped||{}).filter(k=>a.equipped[k]);const slot=!slots.includes('Accessory1')?'Accessory1':!slots.includes('Accessory2')?'Accessory2':null;if(slot){a.equipped[slot]=item.id;item.equippedBy=a.id;item.slot=slot}}
+ if(!a.skillCardId&&b.skillCardId){const card=state.items.find(i=>i.id===b.skillCardId);if(card){a.skillCardId=card.id;card.equippedBy=a.id}}else if(b.skillCardId){const card=state.items.find(i=>i.id===b.skillCardId);if(card)delete card.equippedBy}
+ for(const item of state.items){if(item.equippedBy===b.id){delete item.equippedBy;item.slot='Accessory'}}state.mergeHistory.unshift({primaryId:a.id,primaryName:a.name,donorId:b.id,donorName:b.name,gold:cost,date:new Date().toISOString()});state.monsters=state.monsters.filter(m=>m.id!==b.id);save()};
+// Store and merge controls are local-device prototype systems; account sync is a future backend feature.
+
+
+// ===== Update layer: player identity, symbols, inventory separation, and safer merge controls =====
+state.playerProfile=state.playerProfile||('LOCAL-'+Math.random().toString(36).slice(2,10).toUpperCase());
+state.playerName=state.playerName||'Player';state.playerEmblem=state.playerEmblem||'◇';
+state.teamPresets=state.teamPresets||[[],[]];state.selectedTeam=state.selectedTeam||null;
+// Keep Skill Cards in their own top-level inventory category (not consumable Battle Items).
+state.items.forEach(i=>{if(i.category==='Skill Card'){i.kind='Skill Card';i.qty=1;}else if(i.kind!=='Accessory'&&i.kind!=='Battle Item'){i.kind='Battle Item';}});
+function raceGlyph(f){return ({Drake:'🐉',Wolf:'🐺',Golem:'🗿',Serpent:'🐍',Bird:'🪽',Elemental:'🔥',Celestial:'☀️',Beast:'🐾',Aquatic:'🌊',Demon:'👹',Undead:'💀',Insect:'🪲'})[f]||'◆'}
+function elementGlyph(e){return emojis[e]||'◆'}
+function beastSymbols(m){return `<span class="tag" title="${m.family} race">${raceGlyph(m.family)} ${m.family}</span><span class="tag" title="${m.element} element">${elementGlyph(m.element)} ${m.element}</span>`}
+function playerHeader(){document.getElementById('profileButton').textContent=`${state.playerEmblem} ${state.playerName}`;document.getElementById('playerEmblem').textContent=state.playerEmblem;document.getElementById('playerNameDisplay').textContent=state.playerName;document.getElementById('playerIdDisplay').textContent=state.playerProfile;document.getElementById('playerNameInput').value=state.playerName;document.getElementById('playerEmblemInput').value=state.playerEmblem}
+document.getElementById('profileButton').onclick=()=>document.querySelector('[data-tab="players"]').click();
+document.getElementById('saveProfile').onclick=()=>{const n=document.getElementById('playerNameInput').value.trim();if(!n){alert('Enter a player name.');return}state.playerName=n;state.playerEmblem=document.getElementById('playerEmblemInput').value;save()};
+function teamPickerMarkup(team,index){const ids=team||[];return `<div class="itemcard"><h3>Preset Team ${index+1}</h3>${[0,1,2].map((n)=>`<label class="small">Beast ${n+1}</label><select data-team="${index}" data-slot="${n}" class="team-slot"><option value="">Select a Beast</option>${state.monsters.map(m=>`<option value="${m.id}" ${ids[n]===m.id?'selected':''}>${m.name} · Lv.${m.level} · ${m.family} ${elementGlyph(m.element)}</option>`).join('')}</select>`).join('')}<button class="btn primary save-team" data-team="${index}">Save Preset ${index+1}</button></div>`}
+function renderPlayers(){playerHeader();document.getElementById('teamPresets').innerHTML=[0,1].map((i)=>teamPickerMarkup(state.teamPresets[i],i)).join('');document.querySelectorAll('.save-team').forEach(btn=>btn.onclick=()=>{const idx=Number(btn.dataset.team),vals=[...document.querySelectorAll(`.team-slot[data-team="${idx}"]`)].map(x=>x.value);if(vals.some(x=>!x)||new Set(vals).size!==3){alert('Choose three different Beasts for this preset.');return}state.teamPresets[idx]=vals;save()});const custom=document.getElementById('customTeamPicker');custom.innerHTML=state.monsters.map(m=>`<label class="slotrow"><span>${beastSymbols(m)} ${m.name} · Lv.${m.level}</span><input type="checkbox" class="custom-team-beast" value="${m.id}" style="width:auto" ${state.selectedTeam?.type==='custom'&&state.selectedTeam.ids.includes(m.id)?'checked':''}></label>`).join('')||'<p class="muted">Discover Beasts before building a team.</p>';}
+document.getElementById('teamChoice').onchange=()=>renderPlayers();
+document.getElementById('lockTeam').onclick=()=>{const choice=document.getElementById('teamChoice').value;let ids;if(choice==='custom')ids=[...document.querySelectorAll('.custom-team-beast:checked')].map(x=>x.value);else ids=[...(state.teamPresets[Number(choice)-1]||[])];if(ids.length!==3||new Set(ids).size!==3||ids.some(id=>!state.monsters.some(m=>m.id===id))){alert('Choose a valid team of three Beasts.');return}state.selectedTeam={type:choice,ids,locked:false};document.getElementById('selectedTeamStatus').textContent='Selected: '+ids.map(id=>state.monsters.find(m=>m.id===id).name).join(', ');save()};
+// Inventory filter values are exactly the three top-level categories.
+const oldRenderInventory=renderInventory;
+renderInventory=function(){const filter=document.getElementById('itemFilter').value;const visible=state.items.filter(i=>i.kind===filter);document.getElementById('itemKinds').textContent=new Set(visible.map(i=>i.name)).size;document.getElementById('itemTotal').textContent=visible.reduce((n,i)=>n+(i.qty||1),0);document.getElementById('gearEquipped').textContent=state.monsters.reduce((n,m)=>n+Object.values(m.equipped||{}).filter(Boolean).length,0);document.getElementById('items').innerHTML=visible.map(i=>{const wearer=i.equippedBy?state.monsters.find(m=>m.id===i.equippedBy):null;return `<article class="itemcard"><h3>${i.name}</h3>${i.kind==='Skill Card'?`<span class="tag">${elementGlyph(i.element)} ${i.element}</span>`:''}${i.rarity?`<span class="tag">${i.rarity}</span>`:''}<p class="muted small">${i.bonus||i.description||''}</p><p class="small">Quantity: <b>${i.qty||1}</b></p>${wearer?`<p class="small">Equipped by ${wearer.name}</p>`:''}</article>`}).join('')||'<p class="muted">No items in this section yet.</p>';document.getElementById('equipmentList').innerHTML=state.items.filter(i=>i.kind==='Accessory').map(i=>`<article class="itemcard"><h3>${i.name}</h3><span class="tag">${i.rarity}</span><p>${i.bonus}</p><p class="small">${i.equippedBy?'Equipped':'Unequipped'}</p></article>`).join('')||'<p class="muted">No equipment yet.</p>';document.getElementById('battleItemGuide').innerHTML=state.items.filter(i=>i.kind==='Battle Item').map(i=>`<article class="itemcard"><h3>${i.name}</h3><p>${i.bonus||''}</p><span class="tag">${i.category||'Battle Item'}</span><p>Owned: ${i.qty||1}</p></article>`).join('')||'<p class="muted">No Battle Items yet.</p>'};
+// Merge selectors begin at Select, never expose internal IDs, and only offer a distinct same-species pair.
+function updateMergeOptions(){const p=document.getElementById('mergePrimary'),d=document.getElementById('mergeDonor');const oldP=p.value,oldD=d.value;p.innerHTML='<option value="">Select</option>'+state.monsters.map(m=>`<option value="${m.id}">${m.name} · Lv. ${m.level} · ${raceGlyph(m.family)} ${elementGlyph(m.element)}</option>`).join('');d.innerHTML='<option value="">Select</option>'+state.monsters.map(m=>`<option value="${m.id}" ${m.id===oldP?'disabled':''}>${m.name} · Lv. ${m.level} · ${raceGlyph(m.family)} ${elementGlyph(m.element)}</option>`).join('');if(state.monsters.some(m=>m.id===oldP))p.value=oldP;if(state.monsters.some(m=>m.id===oldD&&m.id!==p.value))d.value=oldD;updateMergePreview()}
+const oldUpdateMergePreview=updateMergePreview;
+updateMergePreview=function(){const a=state.monsters.find(m=>m.id===document.getElementById('mergePrimary').value),b=state.monsters.find(m=>m.id===document.getElementById('mergeDonor').value),box=document.getElementById('mergePreview'),btn=document.getElementById('mergeBtn');if(!a||!b){const pairs=state.monsters.some((m,i)=>state.monsters.slice(i+1).some(n=>n.speciesId===m.speciesId));box.textContent=pairs?'Select two different Beasts of the same species.':'Merging unavailable: you do not own two Beasts of the same species yet.';btn.disabled=true;return}if(a.id===b.id||a.speciesId!==b.speciesId){box.textContent='Choose two different Beasts of the exact same species.';btn.disabled=true;return}const cost=(a.level+b.level)*10;const attacks=(a.abilities||[]).concat(b.abilities||[]);const attackSelect=document.getElementById('mergeAttack');attackSelect.innerHTML=attacks.map((skill,i)=>`<option value="${i}">${skill}</option>`).join('');box.innerHTML=`<b>Merge cost:</b> ${cost} Gold<br><b>Estimated level:</b> ${Math.min(50,a.level+Math.floor(b.level/2))}<br><b>Available attacks:</b> ${attacks.join(' · ')}`;btn.disabled=state.gold<cost};
+document.getElementById('mergePrimary').onchange=()=>{const p=document.getElementById('mergePrimary').value;[...document.getElementById('mergeDonor').options].forEach(o=>{o.disabled=!!p&&o.value===p});document.getElementById('mergeDonor').value='';updateMergePreview()};document.getElementById('mergeDonor').onchange=updateMergePreview;
+const originalRender=render;
+render=function(){originalRender();renderPlayers();playerHeader();updateMergeOptions();};
+// Replace the Bestiary renderer's visible Beast identity with both universal symbols.
+const bestiary=document.getElementById('monsters');
+const originalBestiaryHTML=()=>{};
+// Add symbol legend so the two emblems have consistent meaning throughout this prototype.
+const legend=document.createElement('p');legend.className='muted small';legend.innerHTML='Every Beast displays two universal emblems: <b>race</b> identifies its family, and <b>element</b> identifies its affinity.';bestiary.parentElement.insertBefore(legend,bestiary);
+// Symbol labels also appear in team selection; IDs remain hidden from player-facing lists.
+// Keep scan history barcode-only; product names are deliberately not collected.
+const priorHistory=renderHistory;
+renderHistory=function(){document.getElementById('historyList').innerHTML=state.scanHistory.length?state.scanHistory.map(e=>`<div class="historyrow"><b>Barcode ${e.barcode}</b><p class="small muted">${new Date(e.date).toLocaleString()}</p><p>Primary: ${e.primary.name} (${e.primary.type}) · ${e.gold} Gold</p><p>Battle Items: ${(e.battleItems||[]).map(x=>x.name).join(', ')}</p><p class="small">Investment: ${e.investment} · ${e.refund?'Refunded':'Not refunded'} · Decision: ${e.decision}</p></div>`).join(''):'<p class="muted">No scans recorded yet.</p>';document.getElementById('mergeHistoryList').innerHTML=state.mergeHistory.length?state.mergeHistory.map(e=>`<div class="historyrow">${e.primaryName} improved using ${e.donorName} · ${e.gold} Gold · ${new Date(e.date).toLocaleString()}</div>`).join(''):'<p class="muted">No merges recorded yet.</p>'};
+// Ensure all Skill Cards are stored as reusable cards, and only compatible elemental cards can be equipped.
+const oldEquipSkillCard=equipSkillCard;
+equipSkillCard=function(monsterId){const m=state.monsters.find(x=>x.id===monsterId),sel=document.getElementById('cardPick-'+monsterId),card=state.items.find(x=>x.id===sel?.value);if(!m||!card||card.kind!=='Skill Card'||card.element!==m.element||card.equippedBy)return alert('Choose an available Skill Card matching this Beast’s element.');if(m.skillCardId)unequipSkillCard(monsterId);m.skillCardId=card.id;card.equippedBy=m.id;save()};
+// Use actual kind for generated Skill Cards; each remains a reusable individual card.
+const oldMakeSkillCard=makeSkillCard;
+makeSkillCard=function(element){const card=oldMakeSkillCard(element);card.kind='Skill Card';card.category='Skill Card';card.qty=1;return card};
+// Remove accidental Training terminology and preserve all saved local progress.
+document.querySelector('header p').textContent='Scan · Collect · Battle — early playable prototype';
+
+render();
+</script>
+</body>
+</html>
